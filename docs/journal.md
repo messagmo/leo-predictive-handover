@@ -48,4 +48,21 @@ Chaque case donne les handovers par heure, puis le SINR moyen entre parenthèses
 - Remarque : dans l'article HHS (5°, 2 h), Highest SINR bascule plus que Highest Elevation (environ 195 contre 155 par heure) ; ici c'est l'inverse. Notre SINR n'a ni ombrage ni interférence, donc Highest SINR bascule moins. À tester avec du bruit de canal.
 
 
+## Étape 6 : métriques complètes
+- Module `src/evaluation.py` : handovers/h (dont forcés), ping-pong/h, durée moyenne de connexion, SINR moyen, disponibilité, temps sans serveur, débit moyen, interruption et signalisation.
+- Hypothèses : handover forcé = l'ancien satellite n'est plus visible ; ping-pong = retour au satellite précédent en moins de 60 s ; disponibilité = SINR ≥ 0 dB ; débit = borne de Shannon sur 250 MHz, réduite du temps d'interruption ; 59 ms d'interruption et 10 messages par handover (procédure de base de l'article PreHO).
+- terminal fixe :
+
+| Stratégie | Handovers/h | Dont forcés/h | Durée moy. connexion (s) | SINR moyen (dB) | Débit (Mbit/s) | Interruption (s/h) | Signalisation (msg/h) |
+|---|---|---|---|---|---|---|---|
+| Highest SINR | 51 | 0 | 69,4 | 13,91 | 1168,9 | 3,01 | 510 |
+| Highest Elevation | 115 | 0 | 31,1 | 13,55 | 1138,8 | 6,79 | 1150 |
+| RSS (A3) | 43 | 10 | 82,0 | 13,15 | 1109,8 | 2,54 | 430 |
+| LVT | 15 | 15 | 225,6 | 10,53 | 907,6 | 0,89 | 150 |
+
+- Les scénarios véhicule et train donnent des résultats voisins ; en véhicule, RSS (A3) a plus de handovers forcés (19 contre 10 en fixe), à cause des obstructions.
+- Ping-pong nul, disponibilité de 100 % et 0 % de temps sans serveur dans tous les cas : à 25° d'élévation et avec un seuil de 0 dB, ces métriques ne départagent pas les stratégies. Elles le feront avec de la pluie, des interférences ou un angle plus bas.
+- Compromis : LVT réduit les handovers de 71 % par rapport à Highest SINR (15 contre 51) mais perd 3,4 dB de SINR et 22 % de débit ; RSS (A3) les réduit de 16 % pour 0,8 dB. Highest Elevation fait 2,3 fois plus de handovers que Highest SINR pour un SINR plus faible. Aucune stratégie ne combine peu de handovers et un SINR élevé.
+- Cible du prédicteur (hypothèse H2) : au moins 30 % de handovers en moins par rapport à Highest SINR avec au plus 1 dB de perte, soit au plus 36 handovers/h pour au moins 12,9 dB (terminal fixe).
+- Remarque : les nombres de handovers varient de quelques unités d'une exécution à l'autre (la géométrie des satellites dépend de l'heure de départ) ; il faudra moyenner sur plusieurs heures de départ.
   
