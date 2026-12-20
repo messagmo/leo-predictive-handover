@@ -26,3 +26,26 @@
     - train : 3.0% obstruction, 37.7 satellites visibles en moyenne, 0.0% sans satellite, 89 changements de meilleur SINR / h
 - Remarque : à 300 km/h, l'utilisateur parcourt 0,08 km/s contre 7,5 km/s pour un satellite : la mobilité change surtout l'environnement (obstructions), pas la géométrie.
 - Analyse : le véhicule subit le plus d'obstructions malgré sa vitesse plus faible, à cause de durées d'obstruction longues. Le train a moins d'obstructions totales car elles sont courtes. Aucun scénario ne coupe totalement le lien, mais la mobilité augmente la fréquence de handover ~90-95/h.
+
+## Étape 5 : stratégies de référence (baselines)
+- Module `src/baselines.py` : quatre stratégies réactives comparées sur les trois scénarios (1 h, pas de 10 s, angle d'élévation minimal de 25°).
+- Paramètres : Highest SINR (hystérésis 2 dB) et Highest Elevation (4°) repris du HHS ; RSS (A3) (3 dB, persistance de 2 pas) et LVT (changement seulement si le satellite est perdu) sont des hypothèses de travail.
+- Sans interférence, le SINR et la puissance reçue ne diffèrent que d'une constante : la différence entre Highest SINR et RSS (A3) vient seulement de l'hystérésis et de la persistance.
+
+| Stratégie         | Fixe           | Véhicule       | Train          |
+|------             |------          |------          |------          |
+| Highest SINR      | 54 (13,84 dB)  | 56 (13,83 dB)  | 56 (13,82 dB)  |
+| Highest Elevation | 110 (13,70 dB) | 112 (13,67 dB) | 114 (13,64 dB) |
+| RSS (A3)          | 43 (13,03 dB)  | 44 (13,25 dB)  | 41 (13,03 dB)  |
+| LVT               | 15 (10,89 dB)  | 17 (11,05 dB)  | 15 (10,81 dB)  |
+
+Chaque case donne les handovers par heure, puis le SINR moyen entre parenthèses.
+
+- Classement par fréquence de handover, identique dans les trois scénarios : LVT < RSS (A3) < Highest SINR < Highest Elevation.
+- Compromis (terminal fixe) : LVT réduit les handovers de 72 % par rapport à Highest SINR (15 contre 54) au prix de 3 dB de SINR moyen ; RSS (A3) les réduit de 20 % pour 0,8 dB.
+- Highest Elevation fait deux fois plus de handovers que Highest SINR pour un SINR moyen plus faible.
+- La mobilité de l'utilisateur change peu les résultats (écart d'au plus 4 handovers/h pour une même stratégie), comme à l'étape 4. Aucune coupure : 0 % du temps sans serveur.
+- Remarque : dans l'article HHS (5°, 2 h), Highest SINR bascule plus que Highest Elevation (environ 195 contre 155 par heure) ; ici c'est l'inverse. Notre SINR n'a ni ombrage ni interférence, donc Highest SINR bascule moins. À tester avec du bruit de canal.
+
+
+  
