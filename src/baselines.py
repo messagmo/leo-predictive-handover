@@ -1,4 +1,3 @@
-%%writefile src/baselines.py
 """baselines.py : stratégies de handover réactives (références de comparaison)."""
 import numpy as np
 
