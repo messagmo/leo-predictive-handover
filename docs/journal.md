@@ -66,3 +66,29 @@ Chaque case donne les handovers par heure, puis le SINR moyen entre parenthèses
 - Cible du prédicteur (hypothèse H2) : au moins 30 % de handovers en moins par rapport à Highest SINR avec au plus 1 dB de perte, soit au plus 36 handovers/h pour au moins 12,9 dB (terminal fixe).
 - Remarque : les nombres de handovers varient de quelques unités d'une exécution à l'autre (la géométrie des satellites dépend de l'heure de départ) ; il faudra moyenner sur plusieurs heures de départ.
   
+
+## Étape 7 : prédicteur (planification par programmation dynamique)
+- Module `src/predictor.py` : à chaque pas de 10 s, le prédicteur planifie sur un horizon glissant le satellite à servir en maximisant la somme des SINR moins λ par handover (programmation dynamique à rebours), exécute le premier choix et se rabat sur le meilleur SINR réel si ce satellite est masqué par une obstruction imprévue.
+- Paramètres : horizon (0 à 360 s) et λ (coût d'un handover, en dB·pas).
+- Hypothèses : géométrie des satellites supposée parfaitement connue (TLE exacts, trajectoire de l'utilisateur connue) ; les obstructions ne sont pas prévisibles ; λ et l'horizon sont choisis sur le terminal fixe.
+- Contrôle : horizon 0 s et λ = 2 redonnent exactement Highest SINR (55 handovers/h, 13,92 dB).
+- Terminal fixe, grille horizon × λ : 6 configurations sur 30 atteignent H2 (au moins 30 % de handovers en moins, au plus 1 dB de perte), toutes avec un horizon de 120 s ou 360 s. Aucune configuration à 10, 30 ou 60 s ne l'atteint (meilleur résultat à 60 s : 42 handovers/h, soit −24 %, sans perte de SINR).
+- Exécution du 22 décembre 2026, handovers par heure (SINR moyen en dB) :
+
+| Stratégie | Fixe | Véhicule | Train |
+|---|---|---|---|
+| Highest SINR | 55 (13,92) | 58 (13,95) | 54 (13,96) |
+| Highest Elevation | 114 (13,46) | 112 (13,49) | 121 (13,50) |
+| RSS (A3) | 44 (13,21) | 43 (13,38) | 41 (13,28) |
+| LVT | 15 (10,47) | 17 (10,67) | 15 (10,69) |
+| Prédictif 60 s (λ=40) | 42 (13,92) | 41 (13,98) | 40 (13,91) |
+| Prédictif 120 s (λ=20) | 32 (13,76) | 36 (13,75) | 31 (13,72) |
+| Prédictif 360 s (λ=40) | 25 (13,26) | 29 (13,21) | 23 (13,13) |
+
+- Gain de handovers par rapport à Highest SINR : 120 s : −42 % (fixe), −38 % (véhicule), −43 % (train), pour une perte de SINR d'au plus 0,24 dB ; 360 s : −50 à −57 % pour une perte de 0,66 à 0,83 dB ; 60 s : −24 à −29 %, sans perte de SINR.
+- H2 est donc atteinte dans les trois scénarios avec un horizon de 120 s, mais pas avec les 10 à 60 s prévus au départ : il faut anticiper d'au moins 2 minutes.
+- Le prédicteur à 120 s fait moins de handovers que RSS (A3) avec un meilleur SINR (13,76 contre 13,21 dB en fixe). LVT fait moins de handovers mais perd plus de 3 dB.
+- Signalisation à 120 s : 310 à 360 messages/h contre 540 à 580 pour Highest SINR.
+- Les obstructions imprévues augmentent les handovers forcés du prédicteur à 120 s (9 par heure en véhicule, 4 en train, contre 2 en fixe) et réduisent un peu le gain.
+- Remarque : les « forcés » du terminal fixe sont des changements planifiés au moment exact où le satellite se couche ; ils sont comptés comme forcés par définition.
+- Limites : prédiction idéale, une seule heure de départ, paramètres choisis sur le terminal fixe. À traiter à l'étape 9 (plusieurs heures de départ, erreurs de prédiction).
